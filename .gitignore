@@ -1,11 +1,31 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment files (keep the example template)
 .env
-.env.local
-.DS_Store
+.env.*
+!.env.example
+
+# Local data: SQLite database and uploaded files
 data/*.db
 data/*.db-*
 data/uploads/*
 !data/uploads/.gitkeep
+
+# Logs
 *.log
-coverage
+npm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tool metadata
+.freebuff/

@@ -6,6 +6,18 @@ LIFELINE is a local-first, AI-powered personal command centre. It brings tasks, 
 
 The app is full-stack: React 19 + TypeScript + Vite + Tailwind CSS on the frontend, Node + Express + TypeScript + SQLite on the backend. Data stays on your machine in a local SQLite database. AI is optional; when no model is connected, LIFELINE runs in a clearly labelled demo / local mode and never pretends a model answered.
 
+## Contents
+
+- [Quick start](#quick-start)
+- [What is inside](#what-is-inside)
+- [AI modes](#ai-modes)
+- [Tech stack](#tech-stack)
+- [Repository layout](#repository-layout)
+- [Scripts](#scripts)
+- [Environment variables](#environment-variables)
+- [Security and privacy](#security-and-privacy)
+- [Project docs](#project-docs)
+
 ---
 
 ## Quick start
@@ -25,6 +37,8 @@ On the login screen you can:
 - **Create account** with name, email and a password of at least 8 characters containing a letter and a number.
 - **Sign in** with an existing account on this server.
 - **Explore the demo workspace** with one click. It loads sample data (Maya Chen) with dates relative to today. The demo workspace is shared by everyone who opens it, so do not put private information in it; create your own account for private data.
+
+Your accounts, tasks, uploads, SQLite database and `.env` file stay on your machine. They are ignored by Git and are not pushed to GitHub.
 
 ### Production-style run
 
@@ -108,6 +122,27 @@ Override defaults with `AI_MODEL` and `AI_BASE_URL`. Settings → AI setup shows
 
 ---
 
+## Repository layout
+
+```text
+server/            Express API, SQLite setup, planner, Lifeboat, briefing and AI client
+shared/            Shared TypeScript types used by the server and the web app
+src/               React web app: pages, components, contexts, styles and helpers
+public/            Static files served by Vite (theme bootstrap and favicon)
+tests/             End-to-end API tests using node:test
+index.html         Vite HTML entry point
+package.json       Dependencies and npm scripts
+.env.example       Environment variable template (copy to .env)
+README.md          Project overview and setup guide
+DEVELOPMENT.md     Architecture notes, API map and testing guide
+PROJECT_STATE.md   Current status, decisions and known limitations
+CHANGELOG.md       Release history
+```
+
+Local runtime files are not part of the repository: `node_modules/`, `dist/`, `data/lifeline.db*`, uploaded documents in `data/uploads/` (except `.gitkeep`) and `.env`.
+
+---
+
 ## Scripts
 
 | Command | Purpose |
@@ -118,7 +153,7 @@ Override defaults with `AI_MODEL` and `AI_BASE_URL`. Settings → AI setup shows
 | `npm run build` | Type-check-free Vite production build into `dist/`. |
 | `npm start` | Production mode: Express serves `dist/` and the API on 127.0.0.1:8787. Run `npm run build` first. |
 | `npm run typecheck` | TypeScript check for frontend (`tsconfig.json`) and server (`tsconfig.server.json`). |
-| `npm test` | Run `tests/api.test.ts` against a temporary SQLite database with AI forced off. |
+| `npm test` | Run `tests/api.test.ts` against a temporary SQLite database and a local mock AI server. No external AI calls are made. |
 | `npm run check` | `typecheck` + `build` + `test`. |
 
 ---
