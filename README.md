@@ -8,6 +8,7 @@ The app is full-stack: React 19 + TypeScript + Vite + Tailwind CSS on the fronte
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [What is inside](#what-is-inside)
 - [AI modes](#ai-modes)
@@ -17,6 +18,24 @@ The app is full-stack: React 19 + TypeScript + Vite + Tailwind CSS on the fronte
 - [Environment variables](#environment-variables)
 - [Security and privacy](#security-and-privacy)
 - [Project docs](#project-docs)
+
+---
+
+## Screenshots
+
+Captured from the demo workspace in dark mode at 1440 × 1000.
+
+**Dashboard** — the daily briefing, today’s tasks, progress and priority alerts.
+
+![LIFELINE dashboard showing the daily briefing, today's tasks, daily progress and priority alerts](docs/screenshots/dashboard.png)
+
+**Rhythm Planner** — weekly workload, energy rhythm and the suggested day plan.
+
+![LIFELINE Rhythm Planner showing the weekly workload strip, today's plan and energy rhythm](docs/screenshots/planner.png)
+
+**Decision Studio** — weighted options with live analysis, close-call warning and sensitivity checks.
+
+![LIFELINE Decision Studio showing weighted options, live analysis and sensitivity checks](docs/screenshots/decision-studio.png)
 
 ---
 
@@ -130,6 +149,7 @@ shared/            Shared TypeScript types used by the server and the web app
 src/               React web app: pages, components, contexts, styles and helpers
 public/            Static files served by Vite (theme bootstrap and favicon)
 tests/             End-to-end API tests using node:test
+docs/screenshots/  Screenshots used in this README
 index.html         Vite HTML entry point
 package.json       Dependencies and npm scripts
 .env.example       Environment variable template (copy to .env)
