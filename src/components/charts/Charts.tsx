@@ -1,4 +1,4 @@
-import { cn, formatMinutes } from '../../lib/format';
+import { cn, formatMinutes, formatMoney } from '../../lib/format';
 
 export const CHART_COLORS = [
   'var(--accent-fill)',
@@ -42,9 +42,10 @@ export function MiniBars({ data, height = 110, unit = '' }: MiniBarsProps) {
 interface GroupedBarsProps {
   data: { label: string; incomeCents: number; expenseCents: number }[];
   height?: number;
+  currency?: string;
 }
 
-export function GroupedBars({ data, height = 150 }: GroupedBarsProps) {
+export function GroupedBars({ data, height = 150, currency = 'INR' }: GroupedBarsProps) {
   const max = Math.max(1, ...data.flatMap((d) => [d.incomeCents, d.expenseCents]));
   return (
     <div className="flex w-full items-end gap-2" style={{ height: height + 26 }} role="img" aria-label="Income and expenses by month">
@@ -54,12 +55,12 @@ export function GroupedBars({ data, height = 150 }: GroupedBarsProps) {
             <div
               className="w-[34%] max-w-[14px] rounded-t-[4px] bg-accent-fill transition-all duration-500"
               style={{ height: `${Math.max(d.incomeCents > 0 ? 3 : 0, (d.incomeCents / max) * 100)}%` }}
-              title={`Income: ${(d.incomeCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}`}
+              title={`Income: ${formatMoney(d.incomeCents, currency)}`}
             />
             <div
               className="w-[34%] max-w-[14px] rounded-t-[4px] bg-coral transition-all duration-500"
               style={{ height: `${Math.max(d.expenseCents > 0 ? 3 : 0, (d.expenseCents / max) * 100)}%` }}
-              title={`Expenses: ${(d.expenseCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}`}
+              title={`Expenses: ${formatMoney(d.expenseCents, currency)}`}
             />
           </div>
           <span className="text-[10.5px] font-semibold text-muted">{d.label}</span>

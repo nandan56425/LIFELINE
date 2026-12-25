@@ -40,9 +40,10 @@ function isValidMonth(value: string | null): value is string {
 
 function currencySymbol(currency: string): string {
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value || currency;
+    const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value || currency;
   } catch {
-    return '$';
+    return currency === 'INR' ? '₹' : currency;
   }
 }
 
@@ -504,7 +505,7 @@ export function FinancePage() {
   }, [transactions, txType, txCategory, txSearch]);
 
   const hasTxFilters = txType !== 'all' || txCategory !== 'all' || txSearch.trim() !== '';
-  const currency = finance?.currency ?? 'USD';
+  const currency = finance?.currency ?? 'INR';
   const defaultTxDate = month === currentMonth ? today : `${month}-15`;
 
   const resetTxFilters = () => {
@@ -736,7 +737,7 @@ export function FinancePage() {
                 </div>
               </div>
               <div className="mt-6">
-                <GroupedBars data={finance.monthly} height={160} />
+                <GroupedBars data={finance.monthly} height={160} currency={currency} />
               </div>
               <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
                 <Info size={12} className="mt-0.5 shrink-0" />

@@ -42,7 +42,8 @@ const ENERGY_ROWS: Array<{ key: 'energyMorning' | 'energyAfternoon' | 'energyEve
   { key: 'energyEvening', label: 'Evening', hint: 'After 5 pm', icon: Moon, tile: 'icon-tile-violet' },
 ];
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'JPY', 'SGD', 'AED', 'ZAR', 'NGN', 'KES'];
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'SGD', 'AED', 'ZAR', 'NGN', 'KES'];
+const CURRENCY_LABELS: Record<string, string> = { INR: 'INR — Indian rupee (₹)' };
 
 const AI_TABS: Array<{ id: string; label: string; snippet: string }> = [
   {
@@ -447,11 +448,11 @@ export function SettingsPage() {
                   onChange={(event) => update('currency', event.target.value)}
                 >
                   {currencyOptions.map((code) => (
-                    <option key={code} value={code}>{code}</option>
+                    <option key={code} value={code}>{CURRENCY_LABELS[code] ?? code}</option>
                   ))}
                 </select>
                 <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-                  Used to format amounts in Finance, budgets and the dashboard. LIFELINE does not convert between currencies or fetch exchange rates.
+                  Defaults to Indian rupees (INR). Used to format amounts in Finance, budgets and the dashboard. LIFELINE does not convert between currencies or fetch exchange rates.
                 </p>
               </div>
             </div>

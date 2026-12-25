@@ -5,17 +5,10 @@ import type { FinanceData, Habit } from '../../shared/types';
 import { addDays, addMonths, diffDays, isValidDateString, isoNow, monthKey, monthLabel, todayISO } from '../dates';
 import { all, get, getSettings, mapHabit, mapTransaction, run } from '../db';
 import { ApiError, parseWith } from '../errors';
+import { formatMoney as money } from '../money';
 import { budgetSchema, habitCreateSchema, habitUpdateSchema, transactionSchema, transactionUpdateSchema } from '../validation';
 
 export const lifeRouter = Router();
-
-function money(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
-  } catch {
-    return `$${(cents / 100).toFixed(2)}`;
-  }
-}
 
 function parseMonth(value: unknown): string {
   if (value === undefined || value === '') return monthKey(todayISO());

@@ -2,16 +2,9 @@ import type { Briefing } from '../shared/types';
 import { callChat, getAiStatus } from './ai';
 import { addDays, isoNow, monthKey, monthLabel, todayISO, toISODate } from './dates';
 import { all, get, getSettings, getUserById, run } from './db';
+import { formatMoney as money } from './money';
 
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
-
-function money(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100);
-  } catch {
-    return `$${(cents / 100).toFixed(0)}`;
-  }
-}
 
 export function getStoredBriefing(userId: string, date: string): Briefing | null {
   const row = get('SELECT * FROM briefings WHERE user_id = ? AND date = ?', userId, date);

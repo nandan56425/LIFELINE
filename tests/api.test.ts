@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { formatMoney, formatMoneyExact } from '../src/lib/format';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifeline-test-'));
 process.env.NODE_ENV = 'test';
@@ -353,7 +354,7 @@ test('notes: CRUD, tags, pinning, task links and honest no-AI summary failure', 
 test('settings and energy-aware planner: preferences, scheduling, unscheduled work and conflicts', async () => {
   const initial = await api('GET', '/api/settings', { cookie: userCookie });
   assert.equal(initial.status, 200);
-  assert.equal(initial.data.settings.currency, 'USD');
+  assert.equal(initial.data.settings.currency, 'INR');
 
   const invalidWindow = await api('PUT', '/api/settings', {
     cookie: userCookie,
@@ -556,6 +557,36 @@ test('finance: manual transactions, budgets, warnings, reports and no bank conne
   assert.equal(deletedBudget.status, 200);
   const noBudgets = await api('GET', `/api/finance?month=${month}`, { cookie: userCookie });
   assert.equal(noBudgets.data.budgets.length, 0);
+
+  // Rupee format: warnings and the written report use ₹ and Indian digit grouping.
+  const toRupees = await api('PUT', '/api/settings', { cookie: userCookie, body: { currency: 'INR' } });
+  assert.equal(toRupees.status, 200);
+  assert.equal(toRupees.data.settings.currency, 'INR');
+  const bigExpense = await api('POST', '/api/transactions', {
+    cookie: userCookie,
+    body: { type: 'expense', amountCents: 12345678, category: 'Food', description: 'Big grocery run', date: today },
+  });
+  assert.equal(bigExpense.status, 201);
+  const bigBudget = await api('POST', '/api/budgets', { cookie: userCookie, body: { category: 'Food', monthlyLimitCents: 10000000 } });
+  assert.equal(bigBudget.status, 201);
+  const inr = await api('GET', `/api/finance?month=${month}`, { cookie: userCookie });
+  assert.equal(inr.status, 200);
+  assert.equal(inr.data.currency, 'INR');
+  assert.ok(
+    inr.data.warnings.some((w: string) => w.includes('₹23,856.78')),
+    `expected a rupee amount in the warnings, got: ${JSON.stringify(inr.data.warnings)}`,
+  );
+  assert.ok(inr.data.report.includes('₹1,23,856.78'), `expected Indian digit grouping in the report: ${inr.data.report}`);
+  assert.match(inr.data.report, /not financial advice/i);
+});
+
+test('money formatting: Indian rupees use ₹ and Indian digit grouping', () => {
+  assert.equal(formatMoney(0), '₹0');
+  assert.equal(formatMoney(5000000), '₹50,000');
+  assert.equal(formatMoney(12345678, 'INR'), '₹1,23,456.78');
+  assert.equal(formatMoney(2075510, 'INR'), '₹20,755.10');
+  assert.equal(formatMoneyExact(12345600, 'INR'), '₹1,23,456.00');
+  assert.equal(formatMoney(123456, 'USD'), '$1,234.56');
 });
 
 test('habits: CRUD, daily check-ins, streaks and input validation', async () => {

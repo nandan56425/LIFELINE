@@ -4,24 +4,33 @@ export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-export function formatMoney(cents: number, currency = 'USD', options: { decimals?: boolean } = {}): string {
+/** INR uses the Indian locale so amounts read ₹1,23,456.78. */
+export function currencyLocale(currency: string): string {
+  return currency === 'INR' ? 'en-IN' : 'en-US';
+}
+
+export function formatMoney(cents: number, currency = 'INR', options: { decimals?: boolean } = {}): string {
+  // Whole amounts show no decimals (₹14,500); amounts with paise/cents always show two (₹20,755.10).
+  const digits = options.decimals || cents % 100 !== 0 ? 2 : 0;
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(currencyLocale(currency), {
       style: 'currency',
       currency,
-      minimumFractionDigits: options.decimals ? 2 : 0,
-      maximumFractionDigits: options.decimals ? 2 : cents % 100 === 0 ? 0 : 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(cents / 100);
   } catch {
-    return `$${(cents / 100).toFixed(2)}`;
+    const symbol = currency === 'INR' ? '₹' : `${currency} `;
+    return `${symbol}${(cents / 100).toFixed(digits)}`;
   }
 }
 
-export function formatMoneyExact(cents: number, currency = 'USD'): string {
+export function formatMoneyExact(cents: number, currency = 'INR'): string {
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
+    return new Intl.NumberFormat(currencyLocale(currency), { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
   } catch {
-    return `$${(cents / 100).toFixed(2)}`;
+    const symbol = currency === 'INR' ? '₹' : `${currency} `;
+    return `${symbol}${(cents / 100).toFixed(2)}`;
   }
 }
 

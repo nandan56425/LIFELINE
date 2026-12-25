@@ -102,7 +102,7 @@ All of these were run on the build machine (macOS, Node 24.10.0, npm 11.6.0):
 
 - User: Maya Chen (`demo@lifeline.app`), demo workspace.
 - Tasks: urgent `Prepare slides for Client Pitch` pinned today 09:00–10:30 (in progress); overdue `Pay electricity bill` (−2 days) and `Book dentist appointment` (−1 day); due today `Send project status update to mentor`, `Review statistics problem set`, `Check inbox and calendar` (done); upcoming essay (+2 days), weekly review (+3 days, weekly recurring), case study (+4 days), standup notes (+1 day), etc.
-- Finance: six months of transactions; budgets including Food (warning at ~88–91% depending on date/seed) and Shopping (over budget).
+- Finance: six months of transactions and budgets in Indian rupees (INR), including Food (warning at ~88–91% depending on date/seed) and Shopping (over budget).
 - Habits: 5 habits with recent check-in history (Morning movement, Deep work block, Read 20 pages, Drink water, Evening stretch).
 - Decisions: open `Which specialization track should I choose?` (3 options, 4 weighted criteria) and decided `Morning routine experiment` with reflection.
 - Document: `Project Atlas - Client Brief.md` with extracted summary/key points/actions.
@@ -114,11 +114,11 @@ All of these were run on the build machine (macOS, Node 24.10.0, npm 11.6.0):
 - Shared demo workspace; no per-visitor demo reset button (reset by deleting the DB while the server is stopped).
 - AI features need external provider credentials and were not tested live here. Document AI analysis and note summaries require AI; without it they return a clear 503; briefings fall back to local rules.
 - Documents: text-layer only; scanned/image PDFs need OCR (not built); DOCX/PDF extraction quality depends on source; max 10 MB, 200,000 chars (truncation noted in extractionNote).
-- Finance: manual entries only, single display currency, no currency conversion, no bank sync, no investment/tax advice. Report is informational.
+- Finance: manual entries only, single display currency (Indian rupees by default, other currencies selectable), no currency conversion, no bank sync, no investment/tax advice. Report is informational.
 - Notifications: generated when notifications are fetched / dashboard is refreshed, deduped per day. Task alerts for completed tasks are not retroactively removed from the notification list.
 - Rate limiting is in-memory per process; not suitable for multi-instance deployment. Server binds to 127.0.0.1 by default; remote exposure needs a reverse proxy, HTTPS and `COOKIE_SECURE=true`.
 - `node:sqlite` prints an ExperimentalWarning on Node 24 and requires a recent Node version.
-- No backup/export/import feature and no database migrations. Back up by copying `data/lifeline.db*` and `data/uploads/` while the server is stopped.
+- No backup/export/import feature. There is a single startup migration (`PRAGMA user_version = 1`) that switches the old USD default to INR and rescales the demo ledger; a general schema migration system is not built. Back up by copying `data/lifeline.db*` and `data/uploads/` while the server is stopped.
 - Lifeboat and Planner are rule-based and explain themselves; they are not optimal solvers or medical/financial advice.
 
 ## Suggested next steps

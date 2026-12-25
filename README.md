@@ -81,14 +81,14 @@ Set `COOKIE_SECURE=true` in `.env` only when you serve the app over HTTPS. `NODE
 | **Rhythm Planner** | Energy-aware day and week planner. Builds a suggested schedule from deadlines, priorities, your work window, lunch break, energy profile and focus cap. Shows assumptions, unscheduled work, overdue tasks and conflicts. Supports pinning blocks and locking in a day plan. |
 | **Lifeboat** | Original overwhelm triage. Scores overdue and due-today work, protects up to three priorities inside a rescue budget and balances deferral dates across the next five working days. Nothing changes until you review the checkboxes and apply. |
 | **Notes** | Markdown editor with live preview, tags, pinning, categories, optional task links and AI summary when a model is configured. |
-| **Finance** | Manual income and expense tracking, monthly budgets, spending-by-category chart, six-month income/expense history, monthly written report, budget warnings and over-budget alerts. No bank connections and no financial advice. |
+| **Finance** | Manual income and expense tracking, monthly budgets, spending-by-category chart, six-month income/expense history, monthly written report, budget warnings and over-budget alerts. Amounts default to Indian rupees (INR) with Indian digit grouping (for example ₹1,23,456.78). No bank connections and no financial advice. |
 | **Habits** | Daily check-ins, weekly targets, current and longest streaks, last-seven-days strip, weekly progress and milestones computed from real check-in history. |
 | **Documents** | Upload PDF, DOCX, TXT, Markdown, CSV or JSON files (up to 10 MB). Extracts text, builds a local summary, key points and action items, optionally analyzes with AI, and converts action items into tasks without duplicates. |
 | **Decision Studio** | Original weighted decision journal. Define options, criteria and weights, rate each option, see live weighted scores, gap, close-call warning and sensitivity analysis. Record a decision, add a reflection and review date, and export the reasoning to a Markdown note or an action task. |
 | **Assistant** | Chat interface that answers in plain language. When AI is configured it proposes tasks and notes as cards that are saved only after you click Apply. With no model it gives clearly labelled scripted demo replies and generates no actions. |
 | **Global search** | `⌘K` / `Ctrl+K` command palette searches tasks, notes, documents, transactions, habits and decisions, plus quick navigation and creation actions. |
 | **Notifications** | In-app notification centre for overdue tasks, deadlines due today/tomorrow, open habits, budgets at 80%+ or over limit, and system messages. Alerts are deduplicated per day and per record. |
-| **Settings** | Planning rhythm (work window, energy per part of day, daily focus target, display currency), AI setup guidance and connection test, account card, dark/light appearance, privacy notes. |
+| **Settings** | Planning rhythm (work window, energy per part of day, daily focus target, display currency — INR by default), AI setup guidance and connection test, account card, dark/light appearance, privacy notes. |
 
 ### Three original features
 

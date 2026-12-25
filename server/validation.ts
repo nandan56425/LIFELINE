@@ -53,7 +53,7 @@ export const settingsSchema = z.object({
   energyAfternoon: z.number().int().min(1).max(5).optional(),
   energyEvening: z.number().int().min(1).max(5).optional(),
   dailyFocusMinutes: z.number().int().min(30, 'Use at least 30 minutes.').max(720, 'Use 720 minutes or less.').optional(),
-  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code, for example USD.').optional(),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code, for example INR.').optional(),
 });
 
 export const transactionSchema = z.object({

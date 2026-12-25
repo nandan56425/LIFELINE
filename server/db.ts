@@ -81,7 +81,7 @@ export function initSchema(): void {
       energy_afternoon INTEGER NOT NULL DEFAULT 3,
       energy_evening INTEGER NOT NULL DEFAULT 2,
       daily_focus_minutes INTEGER NOT NULL DEFAULT 300,
-      currency TEXT NOT NULL DEFAULT 'USD'
+      currency TEXT NOT NULL DEFAULT 'INR'
     );
 
     CREATE TABLE IF NOT EXISTS tasks (
@@ -234,6 +234,27 @@ export function initSchema(): void {
       PRIMARY KEY (user_id, date)
     );
   `);
+
+  // v1 migration: switch the old USD default to Indian rupees (INR) and rescale the
+  // demo ledger, which was written in dollar-sized amounts, to realistic rupee amounts.
+  const version = get<{ user_version: number }>('PRAGMA user_version')?.user_version ?? 0;
+  if (version < 1) {
+    transaction(() => {
+      run(`UPDATE settings SET currency = 'INR' WHERE currency = 'USD'`);
+      run(`UPDATE transactions SET amount_cents = amount_cents * 10 WHERE user_id = ?`, DEMO_USER_ID);
+      run(`UPDATE budgets SET monthly_limit_cents = monthly_limit_cents * 10 WHERE user_id = ?`, DEMO_USER_ID);
+      db.exec('PRAGMA user_version = 1');
+    });
+  }
+  // v2 migration: drop cached briefings and notifications that hold dollar-formatted
+  // money text so they are regenerated with the workspace currency.
+  if (version < 2) {
+    transaction(() => {
+      run(`DELETE FROM briefings WHERE content LIKE '%$%'`);
+      run(`DELETE FROM notifications WHERE body LIKE '%$%' OR title LIKE '%$%'`);
+      db.exec('PRAGMA user_version = 2');
+    });
+  }
 }
 
 export function mapUser(r: Record<string, any>): User {
@@ -248,7 +269,7 @@ export function mapSettings(r: Record<string, any> | undefined): Settings {
     energyAfternoon: r?.energy_afternoon ?? 3,
     energyEvening: r?.energy_evening ?? 2,
     dailyFocusMinutes: r?.daily_focus_minutes ?? 300,
-    currency: r?.currency ?? 'USD',
+    currency: r?.currency ?? 'INR',
   };
 }
 
@@ -371,7 +392,7 @@ export function getSettings(userId: string): Settings {
 export function insertDefaultSettings(userId: string): void {
   run(
     `INSERT OR IGNORE INTO settings (user_id, work_start, work_end, energy_morning, energy_afternoon, energy_evening, daily_focus_minutes, currency)
-     VALUES (?, '08:30', '17:30', 4, 3, 2, 300, 'USD')`,
+     VALUES (?, '08:30', '17:30', 4, 3, 2, 300, 'INR')`,
     userId,
   );
 }

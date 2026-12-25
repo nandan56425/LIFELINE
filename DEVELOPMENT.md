@@ -212,7 +212,7 @@ Useful checks when changing UI or core flows:
 7. Decisions: start a decision, change weights/scores, watch the live leader/close-call/sensitivity update, record a decision, save reflection, export note/task.
 8. Assistant in demo mode: scripted reply labelled Demo mode, no action cards; clear chat. With AI configured: proposals appear as cards and are saved only after Apply.
 9. Search: press `⌘K` / `Ctrl+K`, search across modules, open a result; Escape closes.
-10. Settings: save work window/energy/focus/currency and confirm Finance/dashboard currency changes; copy an AI snippet; run Test connection with and without a configured key.
+10. Settings: confirm currency defaults to INR (rupees) and amounts show the ₹ symbol with Indian digit grouping; save work window/energy/focus/currency and confirm Finance/dashboard currency changes; copy an AI snippet; run Test connection with and without a configured key.
 
 ## Conventions and tips
 

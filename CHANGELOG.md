@@ -2,6 +2,15 @@
 
 All notable changes to LIFELINE are recorded here. Dates use the project's local working date (YYYY-MM-DD).
 
+## [Unreleased] — 2026-12-25
+
+### Changed
+
+- Default currency is now the Indian rupee (INR). Finance, budgets, dashboard totals, notifications, briefings, search snippets and chart tooltips format INR with the Indian locale and digit grouping (for example `₹1,23,456.78`). Other currencies remain selectable in Settings.
+- Existing workspaces that still had the old USD default switch to INR once on startup (`PRAGMA user_version` migrations 1 and 2), and the demo ledger is rescaled to realistic rupee amounts. No transactions or budgets are added or removed. Cached briefings and notifications that contained dollar text are removed and regenerated in the workspace currency.
+- Whole amounts show no decimals (`₹14,500`); amounts with paise always show two (`₹20,755.10`).
+- Added unit checks for rupee formatting and an API check that Finance warnings and the monthly report use the rupee symbol and Indian digit grouping.
+
 ## [1.0.0] — 2026-12-24
 
 First complete local-first build.

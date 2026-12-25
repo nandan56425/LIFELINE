@@ -327,37 +327,38 @@ function seedDemoContent(): void {
       return `${month}-${String(Math.min(clamped, lastDay)).padStart(2, '0')}`;
     };
     const k = Math.abs(offset);
-    addTx('income', 420000 + (offset === -3 ? 15000 : 0), 'Salary', 'Monthly salary', mk(1));
+    // Demo amounts are in paise (₹1 = 100 paise) and sized for a monthly rupee budget.
+    addTx('income', 4200000 + (offset === -3 ? 150000 : 0), 'Salary', 'Monthly salary', mk(1));
     if (offset !== -2) {
-      const freelance = [38000, 22000, 0, 45000, 12000, 30000][k] ?? 0;
+      const freelance = [380000, 220000, 0, 450000, 120000, 300000][k] ?? 0;
       if (freelance > 0) addTx('income', freelance, 'Freelance', 'Design project invoice', mk(10));
     }
-    addTx('expense', 145000, 'Housing', 'Apartment rent', mk(1));
+    addTx('expense', 1450000, 'Housing', 'Apartment rent', mk(1));
     const foodVariation = 1 + (k % 3 === 0 ? 0.04 : k % 3 === 1 ? -0.03 : 0);
-    addTx('expense', 8600 * foodVariation, 'Food', 'Weekly groceries', mk(3));
-    addTx('expense', 12400 * foodVariation, 'Food', 'Supermarket run', mk(11));
-    addTx('expense', 1300, 'Food', 'Coffee with Sam', mk(14));
-    addTx('expense', 2100, 'Food', 'Lunch with team', mk(19));
-    addTx('expense', 5300 * foodVariation, 'Food', 'Groceries top-up', mk(24));
-    addTx('expense', 4500, 'Transport', 'Metro card top-up', mk(5));
-    addTx('expense', 6200 + (k % 2) * 420, 'Utilities', 'Electricity and internet', mk(8));
-    addTx('expense', 1800 + (k % 2) * 300, 'Entertainment', 'Cinema night', mk(9));
-    addTx('expense', 1200, 'Entertainment', 'Music streaming', mk(15));
-    addTx('expense', 5400, 'Shopping', 'Running shoes', mk(6));
-    addTx('expense', 2800, 'Shopping', 'Desk organizer', mk(17));
-    addTx('expense', 3500, 'Health', 'Pharmacy', mk(13));
-    addTx('expense', 4900, 'Education', 'Course materials', mk(16));
-    addTx('expense', 1499, 'Other', 'Cloud storage', mk(4));
+    addTx('expense', 86000 * foodVariation, 'Food', 'Weekly groceries', mk(3));
+    addTx('expense', 124000 * foodVariation, 'Food', 'Supermarket run', mk(11));
+    addTx('expense', 13000, 'Food', 'Coffee with Sam', mk(14));
+    addTx('expense', 21000, 'Food', 'Lunch with team', mk(19));
+    addTx('expense', 53000 * foodVariation, 'Food', 'Groceries top-up', mk(24));
+    addTx('expense', 45000, 'Transport', 'Metro card top-up', mk(5));
+    addTx('expense', 62000 + (k % 2) * 4200, 'Utilities', 'Electricity and internet', mk(8));
+    addTx('expense', 18000 + (k % 2) * 3000, 'Entertainment', 'Cinema night', mk(9));
+    addTx('expense', 12000, 'Entertainment', 'Music streaming', mk(15));
+    addTx('expense', 54000, 'Shopping', 'Running shoes', mk(6));
+    addTx('expense', 28000, 'Shopping', 'Desk organizer', mk(17));
+    addTx('expense', 35000, 'Health', 'Pharmacy', mk(13));
+    addTx('expense', 49000, 'Education', 'Course materials', mk(16));
+    addTx('expense', 14990, 'Other', 'Cloud storage', mk(4));
   }
 
   const budgets: Array<[string, string, number]> = [
-    ['food', 'Food', 35000],
-    ['transport', 'Transport', 12000],
-    ['utilities', 'Utilities', 10000],
-    ['entertainment', 'Entertainment', 8000],
-    ['shopping', 'Shopping', 6000],
-    ['health', 'Health', 8000],
-    ['education', 'Education', 10000],
+    ['food', 'Food', 350000],
+    ['transport', 'Transport', 120000],
+    ['utilities', 'Utilities', 100000],
+    ['entertainment', 'Entertainment', 80000],
+    ['shopping', 'Shopping', 60000],
+    ['health', 'Health', 80000],
+    ['education', 'Education', 100000],
   ];
   for (const [slug, category, cents] of budgets) {
     run(
@@ -588,7 +589,7 @@ export function ensureDemoUser(): void {
       );
       insertDefaultSettings(DEMO_USER_ID);
       run(
-        `UPDATE settings SET work_start = '08:30', work_end = '17:30', energy_morning = 5, energy_afternoon = 4, energy_evening = 2, daily_focus_minutes = 300, currency = 'USD' WHERE user_id = ?`,
+        `UPDATE settings SET work_start = '08:30', work_end = '17:30', energy_morning = 5, energy_afternoon = 4, energy_evening = 2, daily_focus_minutes = 300, currency = 'INR' WHERE user_id = ?`,
         DEMO_USER_ID,
       );
       seedDemoContent();

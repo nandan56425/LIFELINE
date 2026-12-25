@@ -20,20 +20,13 @@ import { ApiError, parseWith } from '../errors';
 import { buildLifeboatPreview } from '../lifeboat';
 import { getNotifications } from '../notifications';
 import { buildPlanner } from '../planner';
+import { formatMoney as money } from '../money';
 import { escapeLike, rateLimit } from '../security';
 import { dateString, settingsSchema } from '../validation';
 
 export const overviewRouter = Router();
 
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
-
-function money(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100);
-  } catch {
-    return `$${(cents / 100).toFixed(0)}`;
-  }
-}
 
 function localCompletedDate(iso: string | null): string | null {
   if (!iso) return null;

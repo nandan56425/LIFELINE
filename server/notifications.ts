@@ -2,14 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AppNotification } from '../shared/types';
 import { addDays, formatShortDate, isoNow, monthKey, monthLabel, todayISO } from './dates';
 import { all, get, getSettings, run } from './db';
-
-function money(cents: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100);
-  } catch {
-    return `$${(cents / 100).toFixed(0)}`;
-  }
-}
+import { formatMoney as money } from './money';
 
 export function mapNotification(r: Record<string, any>): AppNotification {
   return {
