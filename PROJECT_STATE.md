@@ -1,14 +1,14 @@
 # LIFELINE — Project State
 
-Last updated: 2026-12-24 (local working date; the machine's local time was early 2026-12-25 at verification time).
+Last updated: 2026-12-25.
 
 ## Status
 
-**Complete, runnable first release (1.0.0).** All required modules and three original features are implemented end to end. TypeScript checks, production build and all 13 API tests pass. The production server was started, the UI was exercised in the embedded browser, and screenshots of the dashboard, Decision Studio and Assistant (dark and light) were reviewed.
+**Complete, runnable first release (1.0.0).** All required modules and three original features are implemented end to end. TypeScript checks, production build and all 14 API tests pass. AI mode is verified against a local mock OpenAI-compatible provider. The production server was started, the UI was exercised in the embedded browser, and screenshots of the dashboard, Decision Studio and Assistant (dark and light) were reviewed.
 
-- Git branch: `main` (initialised; first milestone commit is created after this file).
-- Active local preview at time of writing: `http://127.0.0.1:8787` (production build, served by `npm start`; background process may stop when the desktop app closes).
-- Live AI provider calls are **not verified** — no AI credentials were available in the build environment. Demo/local mode and all no-AI error paths were verified.
+- Git branch: `main`; first milestone commit `e6b9a85`. AI-mode test coverage and doc updates are in a follow-up commit.
+- Active local preview: `http://127.0.0.1:8787` (production build, served by `npm start`; background process may stop when the desktop app closes).
+- Live hosted AI provider calls are **not verified** — no AI credentials were available in the build environment. AI mode itself, demo/local mode and all AI error paths were verified (AI mode against a local mock provider).
 
 ## How to run
 
@@ -64,7 +64,8 @@ All of these were run on the build machine (macOS, Node 24.10.0, npm 11.6.0):
 | `npx tsc -p tsconfig.server.json --noEmit` | Exit 0 |
 | `npx tsc -p tsconfig.json --noEmit` | Exit 0 |
 | `npm run build` | Exit 0; 2538 modules transformed; JS bundle 782.5 kB (gzip 214.8 kB) with a Vite chunk-size warning only |
-| `npm test` | **13 / 13 pass** (≈2.2 s): auth/session, demo seed/dashboard, tasks, notes, settings+planner, finance, habits, lifeboat, decisions, documents, search, assistant/briefing, notifications |
+| `npm test` | **14 / 14 pass** (≈1.2 s): auth/session, demo seed/dashboard, tasks, notes, settings+planner, finance, habits, lifeboat, decisions, documents, search, assistant/briefing, notifications, AI mode with a local mock provider |
+| AI mode mock-provider test | Local HTTP mock of `POST /v1/chat/completions` verifies: status hides the key; connection test sends bearer key + model; Assistant returns a real-mode reply with sanitized proposals (invalid fields clamped, empty/unknown actions dropped) that are saved only on Apply; double Apply returns 409; note summary accepts structured content; document analysis handles fenced JSON and retries without `response_format` after a 400; AI briefing is stored as `ai`; provider 401/429 map to clear errors with the key redacted; failed analysis keeps the previous result; briefing falls back to local mode with a notice |
 | `npm start` smoke | `GET /api/health` → 200 `{ok:true,database:true}`; `GET /` → 200 HTML; `GET /decisions` → 200 HTML (SPA fallback); `/theme-init.js` and JS asset → 200; CSP header present |
 | Browser render sweep | Logged in through demo; `/tasks`, `/planner`, `/lifeboat`, `/notes`, `/finance`, `/habits`, `/documents`, `/assistant`, `/decisions`, `/notifications`, `/settings`, `/nope` (404 page) all rendered non-empty content with **no runtime errors**. Decision detail `/decisions/demo-decision-track` rendered with editor and live analysis. |
 | Browser interactions | Assistant: clicked prompt → message sent → scripted demo reply labelled "Demo mode" shown → "Clear chat" + confirm cleared history. Theme toggle: switched to light (body background `rgb(243, 241, 235)`, `localStorage` `light`), restored dark. Screenshots reviewed for Dashboard, Decision Studio and Assistant (dark + light). |
@@ -78,7 +79,7 @@ All of these were run on the build machine (macOS, Node 24.10.0, npm 11.6.0):
 
 ### Not verified / not available
 
-- **Real AI calls** against a live provider: no credentials were present. Not exercised: OpenAI/OpenRouter/Groq/Ollama/custom chat completions, AI-generated briefings, AI note summaries, AI document analysis, AI-proposed action cards and Apply. The request/response handling code is implemented; local fallback and 503 error paths are tested. Verify with Settings → AI setup → Test connection.
+- **Live hosted AI providers:** no credentials were present, so no real OpenAI/OpenRouter/Groq/Ollama endpoint was called. All AI request/response paths are exercised against a local mock OpenAI-compatible server in the test suite (see above). Run Settings → AI setup → Test connection, then try the Assistant, note summary, document analysis and briefing refresh with a real key to confirm provider-specific behaviour (for example, JSON-mode support).
 - Password reset / email verification: not built.
 - Bank connections: not built by design.
 - Mobile/tablet breakpoints beyond the responsive classes and initial narrow-viewport snapshot; not every modal, dropdown or drag interaction was clicked through in the browser (backend flows are covered by API tests).
@@ -122,7 +123,7 @@ All of these were run on the build machine (macOS, Node 24.10.0, npm 11.6.0):
 
 ## Suggested next steps
 
-1. Add a mock OpenAI-compatible server test (or a manual live test) covering Assistant JSON proposals, Apply actions, AI note summary, AI document analysis, AI briefing and fallback notice.
+1. Run a manual live check against at least one hosted provider and one local Ollama model.
 2. Add per-visitor demo reset or isolated temporary demo workspaces.
 3. Add data export/import (JSON archive) and an explicit schema migration mechanism.
 4. Add password reset with a local email/provider integration if the product moves beyond local-first use.

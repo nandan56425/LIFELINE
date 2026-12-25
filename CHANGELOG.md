@@ -24,7 +24,7 @@ First complete local-first build.
 - **Notification centre:** in-app alerts for overdue tasks, deadlines due today/tomorrow, open habits, budgets at 80%+ or over limit, and system messages; day-level dedupe; mark one/all as read; popover in the topbar.
 - **Settings:** planning rhythm (work window, energy profile, daily focus target, display currency), AI setup with provider snippets, status and connection test, account card, dark/light appearance, privacy notes.
 - **Design system:** dark-first premium UI with optional light theme, reusable CSS component classes and chart components, professional Lucide icons, skeleton loaders, error states, empty states, responsive layouts and reduced-motion support.
-- **Documentation and tests:** `README.md`, `DEVELOPMENT.md`, `PROJECT_STATE.md`, `.env.example`, this changelog, and 13 end-to-end API tests using Node's test runner against a temporary database.
+- **Documentation and tests:** `README.md`, `DEVELOPMENT.md`, `PROJECT_STATE.md`, `.env.example`, this changelog, and 14 end-to-end API tests using Node's test runner against a temporary database. The final test exercises AI mode against a local mock OpenAI-compatible server: connection test, Assistant proposals and Apply, note summary, document analysis with JSON-mode retry, AI briefing, provider errors, key redaction and local briefing fallback.
 
 ### Fixed during the build
 
@@ -34,7 +34,7 @@ First complete local-first build.
 
 ### Known limitations
 
-- Real AI provider calls were not verified in the build environment (no credentials were available). Demo/local mode and AI error paths were verified.
+- Real hosted AI provider calls were not verified in the build environment (no credentials were available). AI mode is covered against a local mock OpenAI-compatible provider; demo/local mode and AI error paths are also verified.
 - No password reset, email verification or email/push notifications.
 - Demo workspace is shared by all visitors.
 - Scanned/image-only PDFs are not supported (no OCR).

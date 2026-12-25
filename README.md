@@ -70,7 +70,7 @@ Set `COOKIE_SECURE=true` in `.env` only when you serve the app over HTTPS. `NODE
 LIFELINE has two honest modes:
 
 - **Demo / local mode (default)** — no model is configured. The Assistant replies with scripted previews labelled "Demo mode". Note summaries return a clear error. Document analysis uses local extraction rules. The Daily Briefing uses a local template and is labelled "Local rules · AI off". No fake AI output is produced.
-- **AI mode** — configure an OpenAI-compatible provider in the server environment. The Assistant, note summaries, document analysis and the Daily Briefing use the model. If a live call fails, the error is shown (Assistant, note summary, document analysis) or the briefing/document extraction falls back to local logic and says so.
+- **AI mode** — configure an OpenAI-compatible provider in the server environment. The Assistant, note summaries, document analysis and the Daily Briefing use the model. If a live call fails, the error is shown (Assistant, note summary, document analysis) and the Daily Briefing falls back to local logic with a visible notice. Uploading a document uses local extraction and local analysis; AI analysis runs only when you click Analyze.
 
 Add provider settings to `.env` and restart the server:
 
@@ -94,7 +94,7 @@ Override defaults with `AI_MODEL` and `AI_BASE_URL`. Settings → AI setup shows
 
 **Privacy:** when AI mode is on, your prompt and the workspace context LIFELINE includes (open task titles, dates, energy settings, recent note titles, or document/note content for those features) are sent to the provider you configured. API keys are read only by the server and are never returned to the browser.
 
-> Real-provider calls were not exercised while building this project because no AI credentials were available in the build environment. Demo/local mode, the status endpoint, the no-AI error paths and the test-connection failure path were tested. Use Settings → AI setup → Test connection after adding a key.
+> AI mode is exercised in the test suite against a local mock OpenAI-compatible server: connection test, Assistant reply with proposals and Apply, note summary, document analysis (including a model that rejects JSON mode), Daily Briefing, provider errors and key redaction. No live hosted provider was called while building this project because no credentials were available. Use Settings → AI setup → Test connection after adding a key.
 
 ---
 
@@ -104,7 +104,7 @@ Override defaults with `AI_MODEL` and `AI_BASE_URL`. Settings → AI setup shows
 - **Charts:** custom HTML/SVG/CSS components (no charting dependency).
 - **Backend:** Node 24, Express 5, built-in `node:sqlite` (`DatabaseSync`), zod validation, multer memory uploads, unpdf (PDF text), mammoth (DOCX text), helmet, dotenv, tsx.
 - **Storage:** SQLite database at `data/lifeline.db`; uploaded files in `data/uploads/` with generated names. Both are gitignored.
-- **Tests:** Node's built-in test runner via `node --import tsx --test tests/api.test.ts` (13 end-to-end API tests against a temporary database).
+- **Tests:** Node's built-in test runner via `node --import tsx --test tests/api.test.ts` (14 end-to-end API tests against a temporary database, including AI mode against a local mock provider).
 
 ---
 

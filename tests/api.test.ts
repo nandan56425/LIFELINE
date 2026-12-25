@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Server } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifeline-test-'));
@@ -1105,4 +1105,329 @@ test('notifications: dedupe, unread count, mark read, mark all read and per-user
 
   const badDate = await api('GET', '/api/notifications?today=2026-99-99', { cookie: demoCookie });
   assert.equal(badDate.status, 400);
+});
+
+test('AI mode: mock OpenAI-compatible provider, proposals and apply, summaries, analysis, briefing, fallback and key redaction', async () => {
+  const MOCK_KEY = 'test-secret-ai-key-123';
+  let mockMode: 'ok' | 'auth' | 'rate' | 'reject-json-mode' = 'ok';
+  const calls: Array<{ headers: Record<string, any>; body: any }> = [];
+
+  const mockServer = createServer((req, res) => {
+    if (req.method !== 'POST' || req.url !== '/v1/chat/completions') {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Not found' } }));
+      return;
+    }
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => {
+      let body: any = {};
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'Invalid JSON' } }));
+        return;
+      }
+      calls.push({ headers: req.headers, body });
+      const send = (status: number, payload: unknown) => {
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(payload));
+      };
+      if (mockMode === 'auth') {
+        send(401, { error: { message: `Invalid API key ${MOCK_KEY}` } });
+        return;
+      }
+      if (mockMode === 'rate') {
+        send(429, { error: { message: 'Rate limit reached' } });
+        return;
+      }
+      if (mockMode === 'reject-json-mode' && body.response_format) {
+        send(400, { error: { message: 'response_format is not supported by this model' } });
+        return;
+      }
+      const messages = Array.isArray(body.messages) ? body.messages : [];
+      const system = String(messages.find((m: any) => m.role === 'system')?.content ?? '');
+      const lastUser = [...messages].reverse().find((m: any) => m.role === 'user');
+      const userText = typeof lastUser?.content === 'string' ? lastUser.content : '';
+      const reply = (content: unknown) =>
+        send(200, {
+          id: 'mock-completion',
+          object: 'chat.completion',
+          choices: [{ index: 0, message: { role: 'assistant', content } }],
+        });
+
+      if (system.includes('connection test')) {
+        reply('OK');
+      } else if (system.includes("You are LIFELINE's personal assistant")) {
+        reply(
+          JSON.stringify({
+            reply: '**Plan ready.** I proposed two tasks and one note for your launch. Apply the cards to save them.',
+            actions: [
+              {
+                type: 'create_task',
+                title: 'Draft launch plan',
+                description: 'Sketch phases and owners.',
+                priority: 'urgent',
+                due_date: today,
+                due_time: '09:30',
+                category: 'Work',
+                estimated_minutes: 45,
+                energy: 'deep',
+                recurrence: 'weekly',
+              },
+              {
+                type: 'create_task',
+                title: 'Clamp invalid fields',
+                priority: 'bogus',
+                due_date: '2026-02-31',
+                due_time: '25:99',
+                category: '  ',
+                estimated_minutes: 9999,
+                energy: 'bogus',
+                recurrence: 'yearly',
+              },
+              {
+                type: 'create_note',
+                title: 'Launch checklist',
+                content: '- Draft plan\n- Send email',
+                category: 'Work',
+                tags: ['launch', '', 'x'.repeat(40)],
+              },
+              { type: 'create_task', title: '   ' },
+              { type: 'delete_everything' },
+            ],
+          }),
+        );
+      } else if (system.includes('Summarize the user')) {
+        reply([
+          {
+            type: 'text',
+            text: `The note "${userText.split('\n')[0].replace(/^Title: /, '')}" records a phased launch and a next step to keep phase one small.`,
+          },
+        ]);
+      } else if (system.includes('You analyze documents')) {
+        reply(
+          'Here is the analysis:\n```json\n' +
+            JSON.stringify({
+              summary: 'The brief asks for a clear launch plan with a fixed budget and deadline.',
+              key_points: ['Budget is $12,000', 'Deadline is March 15'],
+              action_items: ['Send the revised proposal to the client', 'Confirm the kickoff meeting'],
+            }) +
+            '\n```',
+        );
+      } else if (system.includes('short daily briefing')) {
+        reply(
+          'Good day. Your mock AI briefing highlights the most important task and gives one clear first step. Open the top task and finish its first section before lunch.',
+        );
+      } else {
+        reply('MOCK_REPLY');
+      }
+    });
+  });
+
+  await new Promise<void>((resolve) => mockServer.listen(0, '127.0.0.1', () => resolve()));
+  const mockPort = (mockServer.address() as AddressInfo).port;
+  process.env.AI_PROVIDER = 'custom';
+  process.env.AI_BASE_URL = `http://127.0.0.1:${mockPort}/v1/`;
+  process.env.AI_MODEL = 'mock-model';
+  process.env.AI_API_KEY = MOCK_KEY;
+
+  try {
+    const historyBefore = (await api('GET', '/api/assistant/messages', { cookie: userCookie })).data.messages.length;
+
+    // Configured status is visible, but the API key is never returned.
+    const status = await api('GET', '/api/ai/status', { cookie: userCookie });
+    assert.equal(status.status, 200);
+    assert.equal(status.data.ai.configured, true);
+    assert.equal(status.data.ai.demo, false);
+    assert.equal(status.data.ai.provider, 'custom');
+    assert.equal(status.data.ai.model, 'mock-model');
+    assert.equal(status.data.ai.keyConfigured, true);
+    assert.ok(!JSON.stringify(status.data).includes(MOCK_KEY), 'AI key must never reach the client');
+
+    // Connection test sends the bearer key and model to the OpenAI-compatible endpoint.
+    const testCall = await api('POST', '/api/ai/test', { cookie: userCookie });
+    assert.equal(testCall.status, 200, `AI test failed: ${JSON.stringify(testCall.data)}`);
+    assert.equal(testCall.data.ok, true);
+    assert.match(testCall.data.message, /Connected to custom with model mock-model/);
+    const testReq = calls.at(-1)!;
+    assert.equal(testReq.headers.authorization, `Bearer ${MOCK_KEY}`);
+    assert.equal(testReq.body.model, 'mock-model');
+    assert.equal(testReq.body.response_format, undefined);
+
+    // Assistant: real-mode reply with sanitized proposals. Nothing is saved before Apply.
+    const beforeTasks = (await api('GET', '/api/tasks', { cookie: userCookie })).data.tasks.length;
+    const beforeNotes = (await api('GET', '/api/notes', { cookie: userCookie })).data.notes.length;
+    const sent = await api('POST', '/api/assistant/messages', {
+      cookie: userCookie,
+      body: { content: `Plan the launch. Today is ${today}.` },
+    });
+    assert.equal(sent.status, 201, `assistant AI failed: ${JSON.stringify(sent.data)}`);
+    const { userMessage, assistantMessage } = sent.data;
+    assert.equal(userMessage.role, 'user');
+    assert.equal(assistantMessage.demo, false);
+    assert.match(assistantMessage.content, /Plan ready/);
+    assert.equal(assistantMessage.actions.length, 3, 'invalid and unknown actions must be dropped');
+    assert.equal(assistantMessage.actionsApplied, false);
+    const [first, second, third] = assistantMessage.actions;
+    assert.equal(first.type, 'create_task');
+    assert.equal(first.title, 'Draft launch plan');
+    assert.equal(first.priority, 'urgent');
+    assert.equal(first.due_date, today);
+    assert.equal(first.due_time, '09:30');
+    assert.equal(first.estimated_minutes, 45);
+    assert.equal(first.energy, 'deep');
+    assert.equal(first.recurrence, 'weekly');
+    assert.equal(second.title, 'Clamp invalid fields');
+    assert.equal(second.priority, 'medium');
+    assert.equal(second.due_date, null);
+    assert.equal(second.due_time, null);
+    assert.equal(second.category, 'General');
+    assert.equal(second.estimated_minutes, 240);
+    assert.equal(second.energy, 'light');
+    assert.equal(second.recurrence, 'none');
+    assert.equal(third.type, 'create_note');
+    assert.deepEqual(third.tags, ['launch', 'x'.repeat(24)]);
+    const assistantReq = calls.at(-1)!;
+    assert.equal(assistantReq.body.response_format.type, 'json_object');
+    assert.match(assistantReq.body.messages[0].content, /Current user context/);
+    assert.ok(assistantReq.body.messages.some((m: any) => m.role === 'user' && /Plan the launch/.test(m.content)));
+
+    let tasksNow = (await api('GET', '/api/tasks', { cookie: userCookie })).data.tasks;
+    assert.ok(!tasksNow.some((t: any) => t.title === 'Draft launch plan'), 'proposals must not be saved before Apply');
+    const applied = await api('POST', `/api/assistant/messages/${assistantMessage.id}/apply`, { cookie: userCookie });
+    assert.equal(applied.status, 200, `apply failed: ${JSON.stringify(applied.data)}`);
+    assert.equal(applied.data.message.id, assistantMessage.id);
+    assert.equal(applied.data.message.actionsApplied, true);
+    assert.equal(applied.data.createdTasks.length, 2);
+    assert.equal(applied.data.createdNotes.length, 1);
+    const appliedTask = applied.data.createdTasks.find((t: any) => t.title === 'Draft launch plan');
+    assert.ok(appliedTask);
+    assert.equal(appliedTask.source, 'ai');
+    assert.equal(appliedTask.status, 'todo');
+    assert.equal(appliedTask.priority, 'urgent');
+    const appliedNote = applied.data.createdNotes[0];
+    assert.equal(appliedNote.title, 'Launch checklist');
+    assert.deepEqual(appliedNote.tags, ['launch', 'x'.repeat(24)]);
+    tasksNow = (await api('GET', '/api/tasks', { cookie: userCookie })).data.tasks;
+    assert.equal(tasksNow.length, beforeTasks + 2);
+    assert.equal((await api('GET', '/api/notes', { cookie: userCookie })).data.notes.length, beforeNotes + 1);
+    const reapply = await api('POST', `/api/assistant/messages/${assistantMessage.id}/apply`, { cookie: userCookie });
+    assert.equal(reapply.status, 409);
+    assert.equal(reapply.data.error.code, 'ALREADY_APPLIED');
+    assert.equal(
+      (await api('GET', '/api/assistant/messages', { cookie: userCookie })).data.messages.length,
+      historyBefore + 2,
+    );
+
+    // Note summary uses the configured model and accepts structured content parts.
+    const noteRes = await api('POST', '/api/notes', {
+      cookie: userCookie,
+      body: {
+        title: 'Launch summary note',
+        content: '## Launch\n\nKeep phase one small. Confirm the kickoff date with the client.',
+      },
+    });
+    assert.equal(noteRes.status, 201);
+    const note = noteRes.data.note;
+    assert.equal(note.summary, null);
+    const summarized = await api('POST', `/api/notes/${note.id}/summarize`, { cookie: userCookie });
+    assert.equal(summarized.status, 200, `summarize failed: ${JSON.stringify(summarized.data)}`);
+    assert.match(summarized.data.note.summary, /phased launch/);
+    const notesList = await api('GET', '/api/notes', { cookie: userCookie });
+    assert.equal(notesList.data.notes.find((n: any) => n.id === note.id).summary, summarized.data.note.summary);
+
+    // Document analysis handles fenced JSON and retries without response_format when the model rejects JSON mode.
+    const docForm = new FormData();
+    docForm.append(
+      'file',
+      new Blob(['# Nimbus brief\n\nLaunch plan due March 15. Budget is $12,000.\n\n- Send the revised proposal to the client\n'], {
+        type: 'text/plain',
+      }),
+      'Nimbus brief.txt',
+    );
+    const uploaded = await api('POST', '/api/documents', { cookie: userCookie, form: docForm });
+    assert.equal(uploaded.status, 201, `upload failed: ${JSON.stringify(uploaded.data)}`);
+    const doc = uploaded.data.document;
+    assert.equal(doc.analysisMode, 'local');
+    mockMode = 'reject-json-mode';
+    const callsBefore = calls.length;
+    const analyzed = await api('POST', `/api/documents/${doc.id}/analyze`, { cookie: userCookie });
+    assert.equal(analyzed.status, 200, `analyze failed: ${JSON.stringify(analyzed.data)}`);
+    assert.equal(analyzed.data.document.analysisMode, 'ai');
+    assert.equal(analyzed.data.document.summary, 'The brief asks for a clear launch plan with a fixed budget and deadline.');
+    assert.deepEqual(analyzed.data.document.keyPoints, ['Budget is $12,000', 'Deadline is March 15']);
+    assert.deepEqual(analyzed.data.document.actionItems, [
+      'Send the revised proposal to the client',
+      'Confirm the kickoff meeting',
+    ]);
+    assert.equal(calls.length, callsBefore + 2, 'JSON mode rejection should trigger one retry without response_format');
+    assert.ok(calls[callsBefore].body.response_format, 'first attempt should request JSON mode');
+    assert.equal(calls[callsBefore + 1].body.response_format, undefined, 'retry should omit response_format');
+    mockMode = 'ok';
+    const aiActionTask = await api('POST', `/api/documents/${doc.id}/actions/0/task`, { cookie: userCookie });
+    assert.equal(aiActionTask.status, 201);
+    assert.equal(aiActionTask.data.task.title, 'Send the revised proposal to the client');
+
+    // Daily briefing uses the model and is stored as AI mode.
+    const aiBriefing = await api('POST', '/api/briefing', { cookie: userCookie, body: { today } });
+    assert.equal(aiBriefing.status, 200, `AI briefing failed: ${JSON.stringify(aiBriefing.data)}`);
+    assert.equal(aiBriefing.data.briefing.mode, 'ai');
+    assert.equal(aiBriefing.data.briefing.date, today);
+    assert.match(aiBriefing.data.briefing.content, /mock AI briefing/);
+    const dashboard = await api('GET', `/api/dashboard?today=${today}`, { cookie: userCookie });
+    assert.equal(dashboard.data.briefing.mode, 'ai');
+
+    // Provider auth errors show a clear error, redact the key and store nothing.
+    mockMode = 'auth';
+    const failedMessage = await api('POST', '/api/assistant/messages', {
+      cookie: userCookie,
+      body: { content: 'This request should fail.' },
+    });
+    assert.equal(failedMessage.status, 502);
+    assert.equal(failedMessage.data.error.code, 'AI_AUTH_FAILED');
+    assert.match(failedMessage.data.error.message, /\[redacted\]/);
+    assert.ok(!JSON.stringify(failedMessage.data).includes(MOCK_KEY), 'provider error must not leak the API key');
+    assert.equal(
+      (await api('GET', '/api/assistant/messages', { cookie: userCookie })).data.messages.length,
+      historyBefore + 2,
+    );
+    const failedSummary = await api('POST', `/api/notes/${note.id}/summarize`, { cookie: userCookie });
+    assert.equal(failedSummary.status, 502);
+    assert.equal(failedSummary.data.error.code, 'AI_AUTH_FAILED');
+    const failedAnalyze = await api('POST', `/api/documents/${doc.id}/analyze`, { cookie: userCookie });
+    assert.equal(failedAnalyze.status, 502);
+    assert.equal(failedAnalyze.data.error.code, 'AI_AUTH_FAILED');
+    const currentDoc = await api('GET', `/api/documents/${doc.id}`, { cookie: userCookie });
+    assert.equal(currentDoc.data.document.analysisMode, 'ai', 'failed re-analysis must keep the previous analysis');
+    assert.equal(currentDoc.data.document.summary, 'The brief asks for a clear launch plan with a fixed budget and deadline.');
+
+    // Briefing falls back to local rules with a visible notice when the provider fails.
+    const fallbackBriefing = await api('POST', '/api/briefing', { cookie: userCookie, body: { today } });
+    assert.equal(fallbackBriefing.status, 200);
+    assert.equal(fallbackBriefing.data.briefing.mode, 'local');
+    assert.match(fallbackBriefing.data.briefing.notice, /Showing a local briefing instead/);
+    assert.ok(!JSON.stringify(fallbackBriefing.data).includes(MOCK_KEY));
+
+    // Provider rate limits map to a clear error.
+    mockMode = 'rate';
+    const rateLimited = await api('POST', '/api/assistant/messages', {
+      cookie: userCookie,
+      body: { content: 'This request should hit the provider rate limit.' },
+    });
+    assert.equal(rateLimited.status, 502);
+    assert.equal(rateLimited.data.error.code, 'AI_RATE_LIMIT');
+
+    await api('DELETE', `/api/documents/${doc.id}`, { cookie: userCookie });
+  } finally {
+    process.env.AI_PROVIDER = '';
+    process.env.AI_API_KEY = '';
+    process.env.AI_MODEL = '';
+    process.env.AI_BASE_URL = '';
+    await new Promise<void>((resolve) => {
+      mockServer.close(() => resolve());
+      mockServer.closeAllConnections();
+    });
+  }
 });

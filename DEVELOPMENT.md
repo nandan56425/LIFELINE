@@ -31,7 +31,7 @@ npm start      # http://127.0.0.1:8787
 | --- | --- |
 | `npm run typecheck` | `tsc -p tsconfig.json --noEmit` (src + shared) and `tsc -p tsconfig.server.json --noEmit` (server + shared). |
 | `npm run build` | Vite production build into `dist/`. Shows a chunk-size warning for the single entry bundle (expected; not an error). |
-| `npm test` | 13 API tests against a temporary DB and upload dir; AI env is forced empty and `.env` cannot switch it on. |
+| `npm test` | 14 API tests against a temporary DB and upload dir. AI env is forced empty for the no-AI tests; the final test starts a local mock OpenAI-compatible server and resets the env afterwards. |
 | `npm run check` | Runs typecheck, build and tests in sequence. |
 
 Run `npm run check` before finishing a change that touches server and client together. For a small UI-only change, `npx tsc -p tsconfig.json --noEmit` is the quick check.
@@ -193,10 +193,11 @@ Never ship a database or upload folder in Git; both are ignored.
 
 - Environment is set before `server/app.ts` is imported (dynamic `import()` inside `before`).
 - `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL` are set to empty strings so a local `.env` cannot switch tests into live AI mode.
-- Coverage: health/auth/session protection, demo seed, tasks CRUD + recurrence + ownership, notes + no-AI summarize error, settings + planner (assumptions, unscheduled work, pinned conflicts), finance (warnings, over-budget alerts, report disclaimer, transaction edit/delete), habits (streaks, future-date rejection), lifeboat (preview, validation, apply, untouched tasks), decisions (weighted scoring, decide, reflection, exports, delete), documents (type/size/empty errors, extraction, local analysis, idempotent action→task, file cleanup), global search (all modules, empty query, `%` escaping), assistant demo mode & privacy, briefing, notifications dedupe/read state/isolation.
+- The final test starts a local mock server that answers `POST /v1/chat/completions`, points `AI_BASE_URL` at it and sets a test key, then clears those variables in `finally`. No external AI service is contacted.
+- Coverage: health/auth/session protection, demo seed, tasks CRUD + recurrence + ownership, notes + no-AI summarize error, settings + planner (assumptions, unscheduled work, pinned conflicts), finance (warnings, over-budget alerts, report disclaimer, transaction edit/delete), habits (streaks, future-date rejection), lifeboat (preview, validation, apply, untouched tasks), decisions (weighted scoring, decide, reflection, exports, delete), documents (type/size/empty errors, extraction, local analysis, idempotent action→task, file cleanup), global search (all modules, empty query, `%` escaping), assistant demo mode & privacy, briefing, notifications dedupe/read state/isolation, and AI mode with the mock provider (status without key, connection test, Assistant JSON reply and sanitized proposals, Apply and double-apply guard, note summary with structured content, document analysis with fenced JSON and JSON-mode retry, AI briefing, 401/429 error mapping, key redaction, briefing local fallback).
 - The tests never touch `data/lifeline.db` and clean up the temp directory afterwards.
 
-Add tests to the same file or extend `npm test` to include a new file; keep external AI out of default tests.
+Add tests to the same file or extend `npm test` to include a new file. Use a local mock server for AI tests; do not call external AI services in the default test run.
 
 ## Manual QA flows
 
